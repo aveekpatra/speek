@@ -64,7 +64,7 @@ ditto "$BUILT_APP" "$WORK/Speek.app"
 xattr -cr "$WORK/Speek.app"
 # Hardened runtime enforces library validation: every loaded library must carry
 # the same Team ID as the app. Ad-hoc signatures have none, so an ad-hoc build with
-# "--options runtime" aborts at launch on whisper.framework ("different Team IDs").
+# "--options runtime" aborts at launch on embedded frameworks with "different Team IDs".
 # Harden only when signing with a real identity; ad-hoc builds are not notarized anyway.
 HARDEN=""
 [ -n "${DIST_IDENTITY:-}" ] && HARDEN="yes"
@@ -146,6 +146,22 @@ else
   echo "       --apple-id you@example.com --team-id YOURTEAMID"
 fi
 
+# The update files: the same signed app as a zip, and update-macos-arm64.json
+# signed with the key in ~/.config/speek/update-key (or SPEEK_UPDATE_KEY).
+# Installed copies check the latest GitHub release for these two files.
+echo "Packaging the update..."
+UPDATE_ZIP="$PWD/dist/Speek-macos-arm64.zip"
+rm -f "$UPDATE_ZIP" "$PWD/dist/update-macos-arm64.json"
+ditto -c -k --keepParent "$WORK/Speek.app" "$UPDATE_ZIP"
+if "$WORK/Speek.app/Contents/MacOS/Speek" release sign "$UPDATE_ZIP" --version "$VERSION" > "$PWD/dist/update-macos-arm64.json"; then
+  echo "  Signed: dist/update-macos-arm64.json"
+else
+  rm -f "$PWD/dist/update-macos-arm64.json"
+  echo "WARNING: Could not sign the update. Installed copies will not see this release."
+fi
+# install.sh checks the zip against this file.
+(cd "$PWD/dist" && shasum -a 256 "Speek-$VERSION.dmg" Speek-macos-arm64.zip > SHA256SUMS)
+
 rm -rf "$WORK"
 
 echo "▶ Verifying DMG mounts…"
@@ -161,3 +177,5 @@ hdiutil detach "$MOUNT_POINT" >/dev/null
 SIZE=$(du -h "$DMG" | cut -f1)
 echo ""
 echo "✅ DMG ready: $DMG ($SIZE)"
+echo "   Release files in dist/: the DMG, Speek-macos-arm64.zip, SHA256SUMS, update-macos-arm64.json"
+echo "   Publish them as the latest GitHub release with: make publish"

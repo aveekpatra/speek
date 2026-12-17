@@ -5,7 +5,7 @@
 #   SIGN_ID="Developer ID Application: Name (TEAMID)" scripts/release-build.sh
 #   ... NOTARIZE=1 KEYCHAIN_PROFILE=speek-notary scripts/release-build.sh   # notarize + staple
 #
-# Output: dist/Speek-<version>.zip (ready for a GitHub Release / Sparkle appcast).
+# Output: dist/Speek-<version>.zip (ready for a GitHub Release).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

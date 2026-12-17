@@ -5,162 +5,85 @@
 <h1 align="center">Speek</h1>
 
 <p align="center">
-  <b>Talk to your Mac. It listens, writes, and gets things done.</b><br>
-  A voice assistant that lives in the notch.
+  <b>Open-source dictation for the Mac. Every model runs on your Mac.</b>
 </p>
 
-<p align="center">
-  <a href="#what-it-does">What it does</a> &nbsp;|&nbsp;
-  <a href="#showcase">Showcase</a> &nbsp;|&nbsp;
-  <a href="#features">Features</a> &nbsp;|&nbsp;
-  <a href="#getting-started">Getting started</a> &nbsp;|&nbsp;
-  <a href="#acknowledgments">Acknowledgments</a>
-</p>
+Hold a key, talk, let go. Clean text lands where your cursor is.
 
-<p align="center">
-  <img src="Screenshots/desktop-overview.png" width="860" alt="Speek on the desktop, with the notch and the main window">
-</p>
+Speek is an open-source alternative to Wispr Flow and Superwhisper that does that one job and nothing else. Speech recognition, cleanup and the screen reading that gets names right all run on your Mac, with models that ship with macOS or download once. There is no account, no subscription and no server. Your voice never leaves the machine.
 
-Speek sits quietly in your Mac's notch. Hold a key and talk: it types what you say into any app, or it does what you ask, using your apps, your accounts, and whatever is on your screen. No switching windows, no copying and pasting, no hunting through menus.
+## Install
 
-<a id="what-it-does"></a>
-## What it does
+```bash
+curl -fsSL https://raw.githubusercontent.com/aveekpatra/speek/main/install.sh | sh
+```
 
-🎙️ **Write without typing.** Hold the shortcut, speak, let go. Your words land in whatever text field you are in: Mail, Slack, Notes, a browser, a terminal. Speek fits them into what is already there and can polish them into clean sentences.
+The script downloads the latest release, checks its SHA-256 and code signature, puts Speek in /Applications, links the `speek` command in `~/.local/bin` and opens the app. After that Speek updates itself. A DMG is on the [releases page](https://github.com/aveekpatra/speek/releases) if you prefer dragging.
 
-👋 **Just say its name.** "Hey Speek, what's on my calendar today?" Turn on voice activation and start a request without touching the keyboard. Call it whatever you like: pick a name, and Speek answers to it. Listening happens on your Mac, and it stops recording when you stop talking.
+You need macOS 26 or later on Apple silicon. Speek asks for Microphone and Accessibility. Screen Recording is optional.
 
-💬 **Talk, or ask for things.** Chat with it and get a spoken answer in about a second. Or ask it to do something: "Reply to Tomas that Friday works." "Add lunch with Tomas tomorrow at noon." "Play Faded by Alan Walker." It tells you what it is doing, does it, and answers. To follow up, press the shortcut or say "Hey <name>": it picks up the same conversation.
+## How it works
 
-👆 **Point at your screen.** Speek sees what you are looking at when you ask. To point at something specific, circle it with the pointer while you hold the shortcut. "This" then means exactly what you circled.
+1. Hold Fn and speak. A small glass pill at the bottom of the screen shows your voice as a scrolling waveform. Esc cancels.
+2. Let go. Parakeet turns the audio into text on the Neural Engine, usually in a quarter of a second.
+3. Speek tidies it. Rules remove "um", stutters and repeated words. Apple Intelligence, the language model built into macOS, drops false starts, keeps only the correction when you change your mind ("Tuesday, no, Wednesday" becomes "Wednesday"), fixes punctuation and follows "new paragraph" or "bullet point".
+4. The text is typed into your app, with a space or a capital letter where the text around your cursor needs one.
 
-🧵 **Keep going while it works.** Quick requests finish in seconds, right in the notch. Longer work, like operating an app on screen, runs in the background: keep talking to Speek, and a notice appears when it is done.
+## The models
 
-🧠 **It remembers.** Say "remember my sister's name is Priya" or "remember I prefer meetings after 11". Speek keeps it and uses it when it matters. Say "forget ..." to let it go.
+| Job | Model | Where it comes from |
+| --- | --- | --- |
+| Speech to text | NVIDIA Parakeet TDT v3 (25 languages) or v2 (English) | Downloaded once from Hugging Face, about 600 MB |
+| Speech to text, other option | Apple Speech | Built into macOS, per language |
+| Cleanup | Apple Intelligence | Built into macOS. Without it Speek uses the rules alone |
+| Reading the screen | macOS Accessibility, plus Vision text recognition | Built into macOS |
 
-<a id="showcase"></a>
-## Showcase
+Pick the speech model in the Models page. Nothing else is downloaded, and Speek never calls a cloud model.
 
-<p align="center">
-  <img src="Screenshots/notch-resting.png" width="420" alt="The resting notch">
-  <br><sub>At rest, Speek is part of the notch: the app you are in on the left, voice on the right.</sub>
-</p>
+## Why it gets names right
 
-<table>
-  <tr>
-    <td width="50%"><img src="Screenshots/notch-task-complete.png" alt="A finished background task in the notch"></td>
-    <td width="50%"><img src="Screenshots/chat-conversation.png" alt="A conversation in the main window"></td>
-  </tr>
-  <tr>
-    <td><sub>A background task reports back in the notch.</sub></td>
-    <td><sub>Every conversation is kept in the main window.</sub></td>
-  </tr>
-  <tr>
-    <td><img src="Screenshots/integrations-plugins.png" alt="Plugins"></td>
-    <td><img src="Screenshots/integrations-native-apps.png" alt="Native apps"></td>
-  </tr>
-  <tr>
-    <td><sub>Plugins: Gmail, Calendar, GitHub, Notion, Linear, and more.</sub></td>
-    <td><sub>The Mac's own apps, each with its own permissions.</sub></td>
-  </tr>
-</table>
+Speek reads what you are writing to when you start talking: the field, the thread around it, the website, and anything you copied a moment ago. If you allow Screen Recording, it also reads one screenshot of the window with on-device text recognition, then throws it away. Names it finds there steer the recognizer, so "Avik" comes out as "Aveek" when "Aveek" is on screen.
 
-**Cards, right in the notch.** Answers that are more than words come with a card you can use: the forecast for where you are, places on an Apple map, or an email you can edit before it goes.
+Fix a misheard word right after dictating and Speek learns it. The pill says "Learned" with an Undo. You can add your own words in Vocabulary.
 
-<table>
-  <tr>
-    <td width="33%"><img src="Screenshots/notch-weather-card.png" alt="A weather card in the notch"></td>
-    <td width="33%"><img src="Screenshots/notch-map-card.png" alt="A map card in the notch"></td>
-    <td width="33%"><img src="Screenshots/notch-email-draft.png" alt="An email draft card in the notch"></td>
-  </tr>
-  <tr>
-    <td><sub>"What's the weather today?" Tap a day to see its hours.</sub></td>
-    <td><sub>"How far is the mall from here?" Your location and the place on an Apple map.</sub></td>
-    <td><sub>"Draft an email to Martin." Edit it in place, then save or send.</sub></td>
-  </tr>
-</table>
+It also keeps your words. If the language model answers a question you dictated, summarizes, or drops a sentence or a name, Speek types the rule-based cleanup instead.
 
-More screenshots are in the [Screenshots](Screenshots) folder.
+## Settings worth knowing
 
-<a id="features"></a>
-## Features
+- Double-tap the shortcut for hands-free, or use a mouse button as the trigger.
+- The indicator can be the small pill or a full panel with Stop and Cancel. It sits on the bottom, top, left or right edge. On the sides the pill stands upright.
+- Models has the cleanup level (Clean or Refined) and a switch for each context source.
+- History keeps your last 500 dictations on this Mac, or nothing if you turn it off.
 
-### Dictation
-- Hold-to-speak shortcut, a double-tap for hands-free, or a mouse button.
-- Voice activation: say "Hey Speek", or "Hey" and any name you choose, to start a request hands-free. Recognition runs on your Mac, it understands near-misses of the name, and it stops when you stop talking.
-- Raw, lightly cleaned up, or polished writing, in a style you choose.
-- Writing that adapts to the app you are in and to the text around your cursor.
-- Edit selected text by voice: select it, then say "make this shorter" or "translate to Czech".
-- A live transcript while you speak.
-- Vocabulary for names and terms, spoken shortcuts, and bulk import.
-- Learns from your corrections: fix a misheard name right after dictating and Speek remembers it, with Undo.
-- Several recognition languages, dictation history with one-click copy, and optional recovery of recordings that failed.
+## Updates
 
-### The assistant
-- A notch panel that stays out of your way, and a main window for longer conversations.
-- Quick replies: conversation and questions are answered directly in about a second, and tasks start with a short spoken acknowledgment.
-- Voice in, voice out: when you speak, Speek answers out loud (configurable), and a follow-up by shortcut or wake phrase continues the conversation. Answers sound like a person: the result first, then the useful details.
-- Conversations start and continue on their own: a quick follow-up continues, a new topic later starts fresh.
-- Computer tasks that run in the background and report back, and approvals you answer right in the notch: an email, an event, a file change, or a song appears as a card you can edit before it goes.
-- Your screen with each request (you can turn it off), a circle gesture to point, and "look at my screen" on demand.
-- Images, PDFs, and text files: drop or paste them into the notch.
-- Answers you can copy, insert into the app you were using, or have read aloud.
-- Reusable prompts, and schedules for recurring requests.
-- Your choice of model and provider: OpenRouter, OpenAI, or a local Codex login.
+Speek checks GitHub at launch and every 6 hours. When a new version is out, the menu bar menu shows "Update to Speek x.y.z". One click downloads it, Speek closes and the new version opens. Nothing installs without that click.
 
-### Your Mac and apps
-- **Mail and Messages:** search, read, draft, reply, send, file, and mark messages.
-- **Calendar and Reminders:** find free time, create and change events and reminders.
-- **Notes:** search, read, create, and add to notes.
-- **Music and Spotify:** play, pause, skip, search, playlists, and your library.
-- **Media keys and volume:** play, pause, and skip in whatever is playing, and set the volume.
-- **Weather and places:** "What's the weather?" uses your Mac's location and shows an interactive forecast card. "Coffee near me" shows the results on an Apple Maps card.
-- **Files:** read and organize files in a working folder you choose.
-- **Computer use:** when no connected tool can do something, Speek works the app on screen for you, clicking, typing, and navigating.
-- **Shell:** the command-line tools you already use, such as the GitHub CLI.
+From Terminal:
 
-### Connected services
-- Plugins through the Model Context Protocol, with one-click sign-in: Gmail, Google Calendar, GitHub, Notion, Linear, LexyOS, Aturno, and hundreds more through Composio.
-- Any remote or local MCP server, and your own command-line tools.
-- Skills: written instructions that teach Speek how to use a tool well.
-- Coding assistants: when Claude Code or Codex finishes or needs you, Speek shows it and lets you answer by voice.
+```bash
+speek update --check     # is there a newer version?
+speek update             # install it
+speek update --rollback  # go back to the version before
+```
 
-### Memory
-- Facts you ask it to remember, locked preferences that always apply, procedures for recurring work, and a history of past requests.
-- Teach dictation by asking: "Aturno is spelled A-T-U-R-N-O" or "it keeps hearing Avik, it should be Aveek" adds the word or correction right away.
-- Recall that understands meaning, not just matching words.
-- Everything is visible and editable under Memory.
+Each release is signed with Ed25519. Speek refuses a download whose signature, size or SHA-256 does not match, and puts the old app back if the new one fails to start.
 
-### Control and privacy
-- For every tool, choose whether Speek asks first, just does it, or never uses it.
-- Control over saved history, and dictation pauses in password fields.
-- Plugin sign-ins and memory are stored on your Mac.
+## Privacy
 
-<a id="getting-started"></a>
-## Getting started
+Audio, transcripts, screen text and your vocabulary stay on your Mac. Speek goes online for the one-time Parakeet download and the update check, which sends nothing about you. There are no analytics. Details in [PRIVACY.md](PRIVACY.md).
 
-**You need** a Mac running macOS 26, and an OpenRouter or OpenAI API key. Computer use also needs Codex installed and signed in. Speek is made for the Mac only.
+## Build from source
 
-1. Open Speek and add your API key under **Models & Voice**.
-2. Allow Microphone and Accessibility when asked. Screen Recording and app access are requested when a feature first needs them.
-3. Hold the shortcut (Option-Space by default) and start talking. For hands-free, turn on **Voice activation** in Settings > General and say "Hey Speek".
-4. Turn on the apps and services you want under **Integrations**.
+```bash
+make build    # Debug build, installed to /Applications/Speek.app
+make test     # unit tests
+make release  # DMG, zip, SHA256SUMS and the signed update file in dist/
+make publish  # publish dist/ as the latest GitHub release
+```
 
-## For developers
+[BUILDING.md](BUILDING.md) has the details, including how releases are signed.
 
-Speek builds with Xcode 26. `./scripts/dev-build.sh` builds, signs with the stable development identity, and installs to `/Applications/Speek.app`. Checks live in `scripts/checks/`. [Feature status](docs/FEATURE_STATUS.md) lists what is supported and known limits, and [PRD.md](PRD.md) describes current behavior.
+## Credits
 
-<a id="acknowledgments"></a>
-## Acknowledgments
-
-Speek stands on the shoulders of these open-source projects:
-
-- [VoiceInk](https://github.com/Beingpax/VoiceInk) by Prakash Joshi Pax (GPL-3.0)
-- [Whisper Pro](https://github.com/ZdenekCulik/whisper-pro) by Zdenek Culik (GPL-3.0)
-- [whisper.cpp](https://github.com/ggerganov/whisper.cpp), [FluidAudio](https://github.com/FluidInference/FluidAudio), [Sparkle](https://github.com/sparkle-project/Sparkle), [swift-markdown-ui](https://github.com/gonzalezreal/swift-markdown-ui), [LaunchAtLogin-Modern](https://github.com/sindresorhus/LaunchAtLogin-Modern), [AXSwift](https://github.com/tisfeng/AXSwift), [KeySender](https://github.com/jordanbaird/KeySender), [Zip](https://github.com/marmelroy/Zip), and LLMkit, SelectedTextKit, and mediaremote-adapter by Prakash Joshi Pax
-- Speech models from NVIDIA (Parakeet, Canary), OpenAI (Whisper), and Cohere, each under its own license
-- Avo by Aristu Sachdev, studied as an interaction reference
-
-## License
-
-Speek is free software under the [GNU General Public License v3.0](LICENSE).
+Speek started as a fork of [VoiceInk](https://github.com/Beingpax/VoiceInk) and has been cut down to dictation alone. Speech recognition runs on [FluidAudio](https://github.com/FluidInference/FluidAudio) with NVIDIA's Parakeet models. Licensed under GPL-3.0.

@@ -115,11 +115,11 @@ private struct ShortcutVisualization: View {
         .fixedSize(horizontal: true, vertical: false)
         .background {
             RoundedRectangle(cornerRadius: 6)
-                .fill(isRecording ? AppTheme.Accent.fill : AppTheme.Surface.control)
+                .fill(isRecording ? Color.accentColor.opacity(0.22) : Color.white.opacity(0.06))
         }
         .overlay {
             RoundedRectangle(cornerRadius: 6)
-                .stroke(isRecording ? AppTheme.Accent.border : AppTheme.Border.subtle, lineWidth: 1)
+                .stroke(isRecording ? Color.accentColor.opacity(0.6) : Color.white.opacity(0.1), lineWidth: 1)
         }
     }
 }
@@ -135,16 +135,16 @@ private struct ShortcutKeyCap: View {
             .font(.system(size: 11, weight: .semibold, design: .rounded))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .foregroundStyle(isRecording ? AppTheme.Accent.strong : AppTheme.Text.secondary)
+            .foregroundStyle(isRecording ? Color.accentColor : Color.secondary)
             .padding(.horizontal, 5)
             .frame(minHeight: 18)
             .background {
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(isRecording ? AppTheme.Accent.fillSubtle : AppTheme.Surface.controlActive)
+                    .fill(isRecording ? Color.accentColor.opacity(0.18) : Color.white.opacity(0.1))
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 4)
-                    .stroke(isRecording ? AppTheme.Accent.border : AppTheme.Border.subtle, lineWidth: 1)
+                    .stroke(isRecording ? Color.accentColor.opacity(0.6) : Color.white.opacity(0.1), lineWidth: 1)
             }
     }
 }
@@ -208,12 +208,8 @@ final class ShortcutRecorderModel: ObservableObject {
     }
 
     private func showErrorNotification(_ title: String) {
-        Task { @MainActor in
-            NotificationManager.shared.showNotification(
-                title: title,
-                type: .error
-            )
-        }
+        NSLog("Speek shortcut: %@", title)
+        NSSound.beep()
     }
 
     private func installRecordingMonitor() {

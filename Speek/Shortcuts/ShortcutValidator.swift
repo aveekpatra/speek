@@ -90,8 +90,7 @@ enum ShortcutValidator {
 
     private static var allStoredActions: [ShortcutAction] {
         var seenActions = Set<ShortcutAction>()
-        let actions = ShortcutAction.legacyKeyboardShortcutActions +
-            ModeManager.shared.configurations.map { ShortcutAction.mode($0.id) }
+        let actions = ShortcutAction.legacyKeyboardShortcutActions
 
         return actions.filter { seenActions.insert($0).inserted }
     }

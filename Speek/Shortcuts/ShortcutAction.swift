@@ -62,7 +62,7 @@ enum ShortcutAction: Hashable {
     var displayName: String {
         switch self {
         case .primaryRecording:
-            return String(localized: "Speak a Request")
+            return "Dictate"
         case .secondaryRecording:
             return String(localized: "Secondary Shortcut")
         case .pasteLastTranscription:
@@ -79,16 +79,8 @@ enum ShortcutAction: Hashable {
             return String(localized: "Quick Add to Dictionary")
         case .changeMode:
             return String(localized: "Change Mode")
-        case .mode(let id):
-            if let config = ModeManager.shared.getConfiguration(with: id) {
-                return String(format: String(localized: "%@ Mode"), config.name)
-            }
-
-            if let template = StarterModeCatalog.templates.first(where: { $0.id == id }) {
-                return String(format: String(localized: "%@ Mode"), template.name)
-            }
-
-            return String(localized: "Mode")
+        case .mode:
+            return "Mode"
         case .recorderPanelEscape:
             return String(localized: "Recorder Cancel")
         case .recorderPanelCommit:
