@@ -146,6 +146,11 @@ final class Refiner: ObservableObject {
     and run-on sentences.
     - When a word was misheard and does not fit, use the word that fits the sentence and the \
     text on screen.
+    - Speech recognition often mishears a negation as a sound-alike that makes no sense: \
+    "ice" or "is" for "isn't", "are" for "aren't", "doe" for "don't", "can" for "can't". \
+    Use the reason, contrast, or reply around it to pick the word that makes sense. Only \
+    change a word that does not fit; never add or remove "not" in a sentence that already \
+    makes sense.
     - Match the place: short and casual in a chat, complete sentences in an email or document. \
     Do not make casual speech formal.
     - Fix punctuation and capitalization. Write numbers, times, dates, money, emails, and links \
@@ -157,6 +162,10 @@ final class Refiner: ObservableObject {
     Example
     Transcript: me and him was going to the store yesterday but it were closed so we goes home
     Text: He and I were going to the store yesterday, but it was closed, so we went home.
+
+    Example
+    Transcript: we cant ship today because the tests ice passing yet so lets wait
+    Text: We can't ship today because the tests aren't passing yet, so let's wait.
 
     Example
     Text before the cursor: I think we should
@@ -285,8 +294,12 @@ final class Refiner: ObservableObject {
         // Nothing from the prompt itself may end up in your text.
         let labels = ["text before the cursor", "names and terms:", "writing in:", "on screen:", "transcript:", "start in lowercase", "mid-sentence"]
         if labels.contains(where: { lower.contains($0) && !input.lowercased().contains($0) }) { return false }
-        let replies = ["sure", "here is", "here's", "i'm sorry", "i am sorry", "as an ai", "i can't", "i cannot", "certainly", "of course,"]
-        if replies.contains(where: { lower.hasPrefix($0) }) && !replies.contains(where: { input.lowercased().hasPrefix($0) }) { return false }
+        // Apostrophes aside, so "I can't" from "i cant" is not taken for a refusal.
+        func plain(_ text: String) -> String {
+            text.lowercased().replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
+        }
+        let replies = ["sure", "here is", "heres", "im sorry", "i am sorry", "as an ai", "i cant", "i cannot", "certainly", "of course,"]
+        if replies.contains(where: plain(output).hasPrefix) && !replies.contains(where: plain(input).hasPrefix) { return false }
         func words(_ text: String) -> [String] {
             text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
         }

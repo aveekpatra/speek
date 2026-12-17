@@ -1,4 +1,5 @@
 import AppKit
+import NaturalLanguage
 
 /// Fast, rule-based cleanup that runs on every dictation, before and independent of the
 /// language model: filler sounds, stutters, spacing, and punctuation slips. It never
@@ -22,9 +23,78 @@ enum TextCleanup {
         output = removeBracketed(output)
         output = removeFillers(output)
         output = collapseStutters(output)
+        output = fixNegations(output)
         output = tidyPunctuation(output)
         // Only fillers were spoken: nothing to type.
         return output.contains(where: { $0.isLetter || $0.isNumber }) ? output : ""
+    }
+
+    /// Negations without their apostrophe, as speech recognition often writes them.
+    static let contractions: [String: String] = [
+        "cant": "can't", "dont": "don't", "doesnt": "doesn't", "didnt": "didn't", "isnt": "isn't",
+        "arent": "aren't", "wasnt": "wasn't", "werent": "weren't", "wont": "won't", "wouldnt": "wouldn't",
+        "couldnt": "couldn't", "shouldnt": "shouldn't", "havent": "haven't", "hasnt": "hasn't",
+        "hadnt": "hadn't", "mustnt": "mustn't", "neednt": "needn't"
+    ]
+
+    /// Words that usually follow "isn't": a state, a place, "yet".
+    static let afterIsnt: Set<String> = [
+        "ready", "working", "done", "finished", "fixed", "broken", "here", "there", "available", "open",
+        "closed", "yet", "right", "true", "going", "coming", "enough", "set", "live", "up", "out", "on",
+        "off", "too", "very", "really", "quite", "possible", "clear", "sure", "loading", "responding", "running"
+    ]
+
+    /// Speech recognition often loses the "n't" of a negation, which flips the meaning.
+    /// Missing apostrophes come back ("cant" to "can't"). Two sound-alikes that cannot be
+    /// right where they stand are fixed from the words around them: "ice" between a noun or
+    /// pronoun and a state ("the design ice ready") is "isn't", and "doe" before a verb
+    /// ("doe merge that") is "don't". Real uses ("ice cream", "the doe ran") are left alone.
+    static func fixNegations(_ text: String) -> String {
+        var output = text
+        for (bare, fixed) in contractions {
+            guard output.range(of: bare, options: .caseInsensitive) != nil,
+                  let regex = try? NSRegularExpression(pattern: "\\b" + bare + "\\b", options: [.caseInsensitive]) else { continue }
+            for match in regex.matches(in: output, range: NSRange(output.startIndex..., in: output)).reversed() {
+                guard let range = Range(match.range, in: output) else { continue }
+                output.replaceSubrange(range, with: keepingCase(of: output[range], fixed))
+            }
+        }
+        let lower = output.lowercased()
+        guard lower.contains("ice") || lower.contains("doe") else { return output }
+
+        let tagger = NLTagger(tagSchemes: [.lexicalClass])
+        tagger.string = output
+        var tokens: [(range: Range<String.Index>, tag: NLTag?)] = []
+        tagger.enumerateTags(in: output.startIndex..<output.endIndex, unit: .word, scheme: .lexicalClass,
+                             options: [.omitWhitespace]) { tag, range in
+            tokens.append((range, tag))
+            return true
+        }
+        var replacements: [(Range<String.Index>, String)] = []
+        for (i, token) in tokens.enumerated() {
+            let word = output[token.range].lowercased()
+            guard word == "ice" || word == "doe" else { continue }
+            let previous = i > 0 ? tokens[i - 1] : nil
+            guard i + 1 < tokens.count else { continue }
+            let next = tokens[i + 1]
+            let nextWord = output[next.range].lowercased()
+            if word == "ice" {
+                guard let previous, previous.tag == .noun || previous.tag == .pronoun else { continue }
+                let state = next.tag == .adjective || next.tag == .adverb
+                    || (next.tag == .verb && nextWord.hasSuffix("ing")) || afterIsnt.contains(nextWord)
+                guard state else { continue }
+                replacements.append((token.range, keepingCase(of: output[token.range], "isn't")))
+            } else {
+                guard next.tag == .verb, previous?.tag != .determiner, previous?.tag != .adjective else { continue }
+                replacements.append((token.range, keepingCase(of: output[token.range], "don't")))
+            }
+        }
+        for (range, word) in replacements.reversed() { output.replaceSubrange(range, with: word) }
+        return output
+    }
+
+    private static func keepingCase(of original: Substring, _ word: String) -> String {
+        original.first?.isUppercase == true ? word.prefix(1).uppercased() + word.dropFirst() : word
     }
 
     /// Sound tags some models emit: "[laughs]", "(coughs)".

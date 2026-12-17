@@ -155,3 +155,26 @@ struct RefineLevelTests {
         #expect(Refiner.removingRepeat(of: "I think", from: "go to the gym.") == "go to the gym.")
     }
 }
+
+struct NegationTests {
+    @Test func misheardNegationsComeBack() {
+        #expect(TextCleanup.fixNegations("we should move the launch because the design ice ready") == "we should move the launch because the design isn't ready")
+        #expect(TextCleanup.fixNegations("I cant make it because my car ice working again") == "I can't make it because my car isn't working again")
+        #expect(TextCleanup.fixNegations("yeah it ice ready yet maybe friday") == "yeah it isn't ready yet maybe friday")
+        #expect(TextCleanup.fixNegations("please doe merge that branch yet") == "please don't merge that branch yet")
+        #expect(TextCleanup.fixNegations("Dont worry, it isnt late") == "Don't worry, it isn't late")
+    }
+
+    @Test func realIceAndDoeStay() {
+        for text in ["I would like some ice cream", "the water is ice cold", "we need more ice for the party",
+                     "a doe ran across the road", "the lake ice melted overnight", "put the ice in the cooler"] {
+            #expect(TextCleanup.fixNegations(text) == text)
+        }
+    }
+
+    @Test func correctSentencesStayPositive() {
+        for text in ["the design is ready so we can launch", "I can make it tonight", "all the tests are passing"] {
+            #expect(TextCleanup.fixNegations(text) == text)
+        }
+    }
+}

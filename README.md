@@ -27,7 +27,7 @@ You need macOS 26 or later on Apple silicon. Speek asks for Microphone and Acces
 1. Hold Fn and speak. A small glass pill at the bottom of the screen shows your voice as a scrolling waveform. Esc cancels.
 2. Let go. Parakeet turns the audio into text on the Neural Engine, usually in a quarter of a second.
 3. Speek tidies it, at one of three levels you pick in Models:
-   - Clean. Rules remove "um", stutters and repeated words. Instant.
+   - Clean. Rules remove "um", stutters and repeated words, and put back negations the recognizer lost ("the design ice ready" becomes "the design isn't ready"). Instant.
    - Refined. Apple Intelligence, the language model built into macOS, also drops false starts, keeps only the correction when you change your mind ("Tuesday, no, Wednesday" becomes "Wednesday"), fixes punctuation and follows "new paragraph" or "bullet point".
    - Polished, the default. It also fixes grammar and word choice, reading what you already typed in the same box and the message you are replying to. "I think we should" plus a spoken "goes to the gym if it dont rain" types "go to the gym if it doesn't rain." It usually adds 1 to 2 seconds and gives up after about 3, so your text is never held up.
 4. The text is typed into your app, with a space or a capital letter where the text around your cursor needs one.
