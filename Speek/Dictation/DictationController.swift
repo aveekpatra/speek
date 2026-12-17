@@ -310,12 +310,12 @@ final class DictationController: ObservableObject {
         guard !cleaned.isEmpty else { throw DictationError.noSpeech }
         logger.notice("Transcribed \(duration, format: .fixed(precision: 1)) s of audio in \(Date().timeIntervalSince(started), format: .fixed(precision: 2)) s")
 
-        if RefineLevel.selected == .refined, Refiner.needsModel(heard), Refiner.shared.isAvailable {
+        if Refiner.needsModel(heard, level: RefineLevel.selected), Refiner.shared.isAvailable {
             phase = .refining
             RecorderOSD.shared.update()
         }
         let refined = await Refiner.shared.refine(cleaned, raw: heard, context: DictationContext(
-            appName: context.destination, before: surrounding?.before ?? "", terms: terms))
+            appName: context.destination, before: surrounding?.before ?? "", screen: context.screenText, terms: terms))
         try Task.checkCancellation()
 
         var output = Vocabulary.apply(refined.text, entries: vocabulary)

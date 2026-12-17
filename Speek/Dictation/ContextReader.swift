@@ -26,9 +26,11 @@ final class ContextReader {
     private(set) var appName = ""
     private(set) var windowTitle = ""
     private(set) var domain = ""
+    /// Window text near the cursor (the message you are replying to), for Polished.
+    private(set) var screenText = ""
     private var fieldTerms: [String] = []
     private var windowTask: Task<WindowReading, Never>?
-    private var screenTask: Task<[String], Never>?
+    private var screenTask: Task<ScreenReading, Never>?
     private var clipboardCount = 0
     private var clipboardWasRecent = false
 
@@ -36,6 +38,20 @@ final class ContextReader {
         var terms: [String] = []
         var domain = ""
         var characters = 0
+        var excerpt = ""
+    }
+
+    struct ScreenReading: Sendable {
+        var terms: [String] = []
+        var excerpt = ""
+    }
+
+    /// The text nearest the cursor comes first in an Accessibility walk; a screenshot reads
+    /// top to bottom, so its last lines are the newest messages. Capped at 600 characters.
+    nonisolated static func excerpt(_ lines: [String], fromEnd: Bool) -> String {
+        let picked = fromEnd ? Array(lines.suffix(15)) : Array(lines.prefix(15))
+        let text = picked.joined(separator: "\n")
+        return String(fromEnd ? text.suffix(600) : text.prefix(600))
     }
 
     /// Starts reading at the beginning of a dictation. The window walk runs in the background.
@@ -43,6 +59,7 @@ final class ContextReader {
         cancel()
         self.appName = appName
         domain = ""
+        screenText = ""
         fieldTerms = []
         windowTitle = pid.map(Self.windowTitle(pid:)) ?? ""
         clipboardCount = NSPasteboard.general.changeCount
@@ -63,13 +80,15 @@ final class ContextReader {
                 reading.domain = walk.domain
                 reading.characters = walk.lines.reduce(0) { $0 + $1.count }
                 reading.terms = await TermExtractor.terms(fromLines: walk.lines, limit: 40)
+                reading.excerpt = ContextReader.excerpt(walk.lines, fromEnd: false)
                 return reading
             }
         }
         if screenshot {
             screenTask = Task.detached(priority: .userInitiated) {
-                guard let window = await ScreenCaptureService.shared.captureFocusedWindowText() else { return [] }
-                return await TermExtractor.terms(fromLines: window.lines, limit: 40)
+                guard let window = await ScreenCaptureService.shared.captureFocusedWindowText() else { return ScreenReading() }
+                return ScreenReading(terms: await TermExtractor.terms(fromLines: window.lines, limit: 40),
+                                     excerpt: ContextReader.excerpt(window.lines, fromEnd: true))
             }
         }
     }
@@ -91,14 +110,17 @@ final class ContextReader {
             guard let task = windowTask else { return nil }
             return await Deadline.value(within: wait) { await task.value }
         }()
-        async let screenRead: [String]? = {
+        async let screenRead: ScreenReading? = {
             guard let task = screenTask else { return nil }
             return await Deadline.value(within: wait) { await task.value }
         }()
         let window = await windowRead ?? WindowReading()
-        let screen = await screenRead ?? []
+        let screenReading = await screenRead ?? ScreenReading()
+        let screen = screenReading.terms
         if screenTask != nil, screen.isEmpty { Self.logger.notice("Screenshot context not ready in time; skipped") }
         if !window.domain.isEmpty { domain = window.domain }
+        // Accessibility text is exact; apps that hide theirs fall back to the screenshot.
+        screenText = window.excerpt.count >= 80 ? window.excerpt : (screenReading.excerpt.isEmpty ? window.excerpt : screenReading.excerpt)
         var clipboard: [String] = []
         let copiedDuring = NSPasteboard.general.changeCount != clipboardCount
         if Source.clipboard.isOn, clipboardWasRecent || copiedDuring,

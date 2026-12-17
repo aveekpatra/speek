@@ -11,11 +11,54 @@ enum SpeekMain {
     }
 }
 
+/// Where Speek shows itself: the menu bar icon, a Dock icon, or both. With the window
+/// open Speek is always in the Dock, like any app.
+enum AppPresence: String, CaseIterable, Identifiable {
+    case menuBar
+    case dock
+    case both
+
+    static let key = "speek.app.presence"
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .menuBar: return "Menu bar"
+        case .dock: return "Dock"
+        case .both: return "Both"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .menuBar: return "The waveform icon in the menu bar, and no Dock icon."
+        case .dock: return "A Dock icon instead of the menu bar icon. Click it to open Speek; right-click it to dictate."
+        case .both: return "The menu bar icon and a Dock icon."
+        }
+    }
+    static var selected: AppPresence {
+        UserDefaults.standard.string(forKey: key).flatMap(AppPresence.init(rawValue:)) ?? .menuBar
+    }
+    var showsMenuBar: Bool { self != .dock }
+    var showsDock: Bool { self != .menuBar }
+
+    /// Shows or hides the Dock icon to match the setting and the window.
+    @MainActor static func apply() {
+        NSApp.setActivationPolicy(selected.showsDock || SpeekMainWindow.shared.isOpen ? .regular : .accessory)
+    }
+}
+
 struct SpeekApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @AppStorage(AppPresence.key) private var presence = AppPresence.menuBar
 
     var body: some Scene {
-        MenuBarExtra {
+        // Removing the icon from the menu bar (Command-drag) leaves Speek in the Dock,
+        // so it is never out of reach.
+        MenuBarExtra(isInserted: Binding(get: { presence.showsMenuBar }, set: { inserted in
+            if !inserted, presence.showsMenuBar {
+                presence = .dock
+                AppPresence.apply()
+            }
+        })) {
             StatusMenu()
         } label: {
             StatusItemIcon()
@@ -58,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if !UserDefaults.standard.bool(forKey: "speek.launchedBefore") {
                 SpeekMainWindow.shared.show()
             } else {
-                NSApp.setActivationPolicy(.accessory)
+                AppPresence.apply()
             }
             UserDefaults.standard.set(true, forKey: "speek.launchedBefore")
         }
@@ -70,6 +113,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Right-click on the Dock icon.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        MainActor.assumeIsolated {
+            let menu = NSMenu()
+            let listening = DictationController.shared.phase == .listening
+            menu.addItem(NSMenuItem(title: listening ? "Finish Dictation" : "Start Dictation",
+                                    action: #selector(toggleDictation), keyEquivalent: ""))
+            menu.addItem(NSMenuItem(title: "Settings...", action: #selector(openSettings), keyEquivalent: ""))
+            menu.items.forEach { $0.target = self }
+            return menu
+        }
+    }
+
+    @objc private func toggleDictation() {
+        MainActor.assumeIsolated { DictationController.shared.toggleFromMenu() }
+    }
+
+    @objc private func openSettings() {
+        MainActor.assumeIsolated { SpeekMainWindow.shared.showSettings() }
+    }
 }
 
 /// The menu bar icon: a waveform that fills while you speak.

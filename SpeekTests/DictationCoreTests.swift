@@ -125,3 +125,33 @@ struct PillScaleTests {
         #expect(soft > 0.2 && soft < 0.8)
     }
 }
+
+struct RefineLevelTests {
+    @Test func levelsDecideWhenTheModelRuns() {
+        #expect(!Refiner.needsModel("we should meet on Wednesday at three to go over it", level: .clean))
+        #expect(!Refiner.needsModel("I has a question", level: .refined))
+        #expect(Refiner.needsModel("I has a question", level: .polished))
+        #expect(!Refiner.needsModel("Sounds good", level: .polished))
+    }
+
+    @Test func polishedMayFixGrammarButNotRewrite() {
+        let input = "she dont know if they was coming to the party so we has to wait until they tells us"
+        let fixed = "She doesn't know if they were coming to the party, so we have to wait until they tell us."
+        #expect(Refiner.isFaithful(fixed, to: input, level: .polished))
+        #expect(!Refiner.isFaithful("She is unsure whether they will attend, so we will wait.", to: input, level: .polished))
+        // A swapped name is never accepted.
+        #expect(!Refiner.isFaithful("I pushed the fix to Aveek yesterday.", to: "I pushed the fix to Lexyos and FluidAudio yesterday.", level: .polished))
+    }
+
+    @Test func promptTextNeverLeaks() {
+        #expect(!Refiner.isFaithful("start in lowercase. Goes to the gym after work if it doesn't rain.",
+                                    to: "Goes to the gym after work if it don't rain.", level: .refined))
+    }
+
+    @Test func repeatedTextBeforeTheCursorIsDropped() {
+        #expect(Refiner.removingRepeat(of: "Yesterday I met Sarah at the office,",
+                                       from: "Yesterday I met Sarah at the office, and then we were going to grab dinner.")
+                == "and then we were going to grab dinner.")
+        #expect(Refiner.removingRepeat(of: "I think", from: "go to the gym.") == "go to the gym.")
+    }
+}

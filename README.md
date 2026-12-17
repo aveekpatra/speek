@@ -26,7 +26,10 @@ You need macOS 26 or later on Apple silicon. Speek asks for Microphone and Acces
 
 1. Hold Fn and speak. A small glass pill at the bottom of the screen shows your voice as a scrolling waveform. Esc cancels.
 2. Let go. Parakeet turns the audio into text on the Neural Engine, usually in a quarter of a second.
-3. Speek tidies it. Rules remove "um", stutters and repeated words. Apple Intelligence, the language model built into macOS, drops false starts, keeps only the correction when you change your mind ("Tuesday, no, Wednesday" becomes "Wednesday"), fixes punctuation and follows "new paragraph" or "bullet point".
+3. Speek tidies it, at one of three levels you pick in Models:
+   - Clean. Rules remove "um", stutters and repeated words. Instant.
+   - Refined. Apple Intelligence, the language model built into macOS, also drops false starts, keeps only the correction when you change your mind ("Tuesday, no, Wednesday" becomes "Wednesday"), fixes punctuation and follows "new paragraph" or "bullet point".
+   - Polished, the default. It also fixes grammar and word choice, reading what you already typed in the same box and the message you are replying to. "I think we should" plus a spoken "goes to the gym if it dont rain" types "go to the gym if it doesn't rain." It usually adds 1 to 2 seconds and gives up after about 3, so your text is never held up.
 4. The text is typed into your app, with a space or a capital letter where the text around your cursor needs one.
 
 ## The models
@@ -52,12 +55,13 @@ It also keeps your words. If the language model answers a question you dictated,
 
 - Double-tap the shortcut for hands-free, or use a mouse button as the trigger.
 - The indicator can be the small pill or a full panel with Stop and Cancel. It sits on the bottom, top, left or right edge. On the sides the pill stands upright.
-- Models has the cleanup level (Clean or Refined) and a switch for each context source.
+- Models has the cleanup level (Clean, Refined or Polished) and a switch for each context source.
+- Show Speek in the menu bar, the Dock, or both. In the Dock, right-click the icon to start dictating.
 - History keeps your last 500 dictations on this Mac, or nothing if you turn it off.
 
 ## Updates
 
-Speek checks GitHub at launch and every 6 hours. When a new version is out, the menu bar menu shows "Update to Speek x.y.z". One click downloads it, Speek closes and the new version opens. Nothing installs without that click.
+Speek checks GitHub at launch and every 6 hours. When a new version is out, the menu bar menu and Settings show "Update to Speek x.y.z". One click downloads it, Speek closes and the new version opens. Nothing installs without that click.
 
 From Terminal:
 

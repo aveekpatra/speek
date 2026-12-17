@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(DictationHistory.saveKey) private var saveHistory = true
     @AppStorage(IndicatorStyle.key) private var indicator = IndicatorStyle.pill
     @AppStorage(IndicatorPosition.key) private var indicatorPosition = IndicatorPosition.bottom
+    @AppStorage(AppPresence.key) private var presence = AppPresence.menuBar
     @State private var loginEnabled = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -116,6 +117,13 @@ struct SettingsView: View {
 
     private var general: some View {
         SettingsSection(title: "General") {
+            SettingsRow(title: "Show Speek in", detail: presence.detail) {
+                Picker("Show Speek in", selection: $presence) {
+                    ForEach(AppPresence.allCases) { Text($0.title).tag($0) }
+                }.labelsHidden().pickerStyle(.segmented).fixedSize()
+                    .onChange(of: presence) { _, _ in AppPresence.apply() }
+            }
+            SettingsRowDivider()
             SettingsRow(title: "Save history", detail: "Your last 500 dictations, on this Mac only.") {
                 Toggle("Save history", isOn: $saveHistory).labelsHidden().toggleStyle(.switch).controlSize(.small)
             }

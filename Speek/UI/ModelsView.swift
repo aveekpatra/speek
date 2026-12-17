@@ -7,7 +7,7 @@ struct ModelsView: View {
     @ObservedObject private var refiner = Refiner.shared
     @ObservedObject private var permissions = PermissionsCenter.shared
     @AppStorage(SpeechModel.defaultsKey) private var selected = SpeechModel.parakeetV3.rawValue
-    @AppStorage(RefineLevel.defaultsKey) private var refine = RefineLevel.refined.rawValue
+    @AppStorage(RefineLevel.defaultsKey) private var refine = RefineLevel.polished.rawValue
     @AppStorage(CorrectionLearner.enabledKey) private var learnCorrections = true
     @AppStorage(ContextReader.Source.field.rawValue) private var readField = true
     @AppStorage(ContextReader.Source.window.rawValue) private var readWindow = true
@@ -15,9 +15,10 @@ struct ModelsView: View {
     @AppStorage(ContextReader.Source.screenshot.rawValue) private var readScreenshot = true
 
     private var current: SpeechModel { SpeechModel(rawValue: selected) ?? .parakeetV3 }
+    private var level: RefineLevel { RefineLevel(rawValue: refine) ?? .polished }
 
     private var summary: String {
-        let writer = refine == RefineLevel.refined.rawValue && refiner.isAvailable ? "Apple Intelligence" : "rules"
+        let writer = level.usesModel && refiner.isAvailable ? "Apple Intelligence" : "rules"
         return "\(current.title) listens · \(writer) cleans up · all on this Mac"
     }
 
@@ -131,13 +132,12 @@ struct ModelsView: View {
     // MARK: Writing
 
     private var writing: some View {
-        let refined = refine == RefineLevel.refined.rawValue
+        let usesModel = level.usesModel
         return SettingsSection(title: "Writing",
-                               footer: "Refined uses the language model built into macOS. Speek never uses another model and downloads nothing for it.") {
+                               footer: "Refined and Polished use the language model built into macOS, with a time limit so your text is never held up. Speek never uses another model and downloads nothing for it.") {
             SettingsRow(title: "Cleanup",
-                        detail: refined ? (refiner.availability ?? "Apple Intelligence also fixes grammar, drops false starts, and keeps only your correction when you change your mind.")
-                                        : "Removes filler sounds, stutters, and stray spaces. Instant.",
-                        warning: refined && !refiner.isAvailable) {
+                        detail: usesModel ? (refiner.availability ?? level.detail) : level.detail,
+                        warning: usesModel && !refiner.isAvailable) {
                 Picker("Cleanup", selection: $refine) {
                     ForEach(RefineLevel.allCases) { Text($0.rawValue).tag($0.rawValue) }
                 }.labelsHidden().pickerStyle(.segmented).fixedSize()
@@ -152,7 +152,7 @@ struct ModelsView: View {
     // MARK: Context
 
     private var context: some View {
-        SettingsSection(title: "Context", footer: "Read when you start speaking, only to spell names and terms right. Never stored or sent.") {
+        SettingsSection(title: "Context", footer: "Read when you start speaking, to spell names right and, with Polished, to fit your words to what you are replying to. Never stored or sent.") {
             SettingsRow(title: "The field you type in", detail: "Names in your text, and the words before the cursor.") {
                 Toggle("The field you type in", isOn: $readField).labelsHidden().toggleStyle(.switch).controlSize(.small)
             }

@@ -45,9 +45,11 @@ final class SpeekMainWindow: NSObject, ObservableObject, NSWindowDelegate {
         }
     }
 
-    /// With the window closed Speek lives in the menu bar only.
+    var isOpen: Bool { window?.isVisible ?? false }
+
+    /// With the window closed Speek keeps only the icons you chose (Settings > Show Speek in).
     func windowWillClose(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
+        if !AppPresence.selected.showsDock { NSApp.setActivationPolicy(.accessory) }
     }
 }
 
