@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>Talk instead of type. Speek writes it down, cleaned up, on your Mac.</b><br>
-  Free and open source. No account, no cloud, no subscription.
+  Free and open source. No account, no cloud, no subscription.<br><br>
+  <a href="https://aveekpatra.github.io/speek/"><b>aveekpatra.github.io/speek</b></a>
 </p>
 
 <p align="center">
