@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1b1494">
-<title>Speek: talk instead of type, on your Mac</title>
-<meta name="description" content="Speek types what you say into any app, cleaned up by the Apple Intelligence built into your Mac. Private, fast, free and open source.">
-<meta property="og:title" content="Speek: just talk. Your Mac cleans it up.">
-<meta property="og:description" content="On-device dictation for macOS. Apple Intelligence cleans up what you say, and your voice never leaves your Mac. Free and open source.">
+<title>Speek: write at the speed you talk</title>
+<meta name="description" content="Speek turns what you say into clean, ready-to-send text in any Mac app. Apple Intelligence does the cleanup on your Mac, so it's private, and it's free.">
+<meta property="og:title" content="Speek: write at the speed you talk">
+<meta property="og:description" content="Talk, and Speek types clean, ready-to-send text in any app. Apple Intelligence does it on your Mac. Private, free and open source.">
 <meta property="og:image" content="https://aveekpatra.github.io/speek/images/history.jpg">
 <meta property="og:url" content="https://aveekpatra.github.io/speek/">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,19 +18,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=Instrument+Serif&display=swap" rel="stylesheet">
 <style>
+  @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
   :root {
     --black: #000;
     --white: #fff;
     --gray: #7b828e;
     --panel: #f7f7f7;
     --frame: #ebebed;
-    --line: #ebebeb;
     --blue: #4d5ef5;
     --deep: #1b1494;
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
     --serif: "Instrument Serif", "New York", Georgia, serif;
     --ease: cubic-bezier(.2, .7, .2, 1); --spring: cubic-bezier(.16, 1, .3, 1);
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    --ai: conic-gradient(from var(--a), #ff9f0a, #ff375f, #bf5af2, #5e5ce6, #0a84ff, #64d2ff, #ff9f0a);
   }
   * { box-sizing: border-box; }
   /* The canvas behind the page is the sky's deep indigo, so overscroll at either end shows it, not white. */
@@ -93,7 +94,7 @@
   }
   .hero h1 span { display: block; }
   .hero h1 .l2 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.01em; }
-  .hero .sub { margin: 24px auto 0; max-width: 31em; font-size: 21px; line-height: 1.45; color: rgba(255,255,255,0.9); }
+  .hero .sub { margin: 24px auto 0; max-width: 30em; font-size: 21px; line-height: 1.45; color: rgba(255,255,255,0.9); }
   .actions { margin-top: 36px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
   .button {
     display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 28px;
@@ -116,8 +117,76 @@
   .copy { flex: none; height: 36px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer;
     background: var(--white); color: var(--black); font: 500 13px var(--sans); }
   .note { margin: 14px 0 0; font-size: 13px; color: rgba(255,255,255,0.8); }
-  .shot { max-width: 1160px; margin: 52px auto 0; transform-origin: 50% 100%; will-change: transform; }
-  .shot img { border-radius: 32px; box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 30px 80px rgba(30, 20, 120, 0.3); }
+
+  /* The hero demo: you ramble, Speek types the clean version. Drawn in HTML and played by the script below. */
+  .demo { max-width: 1160px; margin: 52px auto 0; transform-origin: 50% 100%; will-change: transform; }
+  .stage {
+    position: relative; aspect-ratio: 16 / 8.8; border-radius: 32px; overflow: hidden; text-align: left; color: var(--white);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 22px; padding: 5% 24px 4%;
+    background: radial-gradient(130% 105% at 50% 112%, #ffa27f 0%, #d86fc9 24%, #7050ef 50%, #2c1cae 78%, #1b1494 100%);
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 30px 80px rgba(30, 20, 120, 0.3);
+  }
+  .said { width: min(80%, 780px); min-height: 4.4em;
+    text-align: center; font-size: clamp(15px, 1.9vw, 23px); line-height: 1.45; font-weight: 500; letter-spacing: -0.01em;
+    transition: opacity .5s ease; }
+  .said .label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: rgba(255,255,255,0.6); }
+  .said w { opacity: 0; transition: opacity .2s ease; }
+  .said w.on { opacity: 1; }
+  .said w.f { color: #ffcfb5; }
+  .said w.x { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .4; transition: opacity .3s ease; }
+  .said.gone { opacity: .5; }
+  .win { width: min(62%, 620px);
+    background: #1e1e20; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 24px 60px rgba(10, 5, 60, 0.45); transition: opacity .35s ease; }
+  .win.swap { opacity: 0; }
+  .win-bar { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid rgba(255,255,255,0.07);
+    font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.82); }
+  .win-bar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+  .win-bar i:nth-child(2) { background: #febc2e; }
+  .win-bar i:nth-child(3) { background: #28c840; margin-right: 8px; }
+  .win-body { padding: 16px 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .incoming { display: flex; gap: 10px; align-items: flex-start; font-size: clamp(13px, 1.3vw, 15px); line-height: 1.4; }
+  .incoming .av { flex: none; width: 30px; height: 30px; border-radius: 9px; background: #5e5ce6; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+  .incoming b { display: block; font-size: 13px; }
+  .incoming span { color: rgba(255,255,255,0.82); }
+  .field { min-height: 5.2em; border-radius: 12px; background: #2b2b2e; border: 1px solid rgba(255,255,255,0.08); padding: 11px 14px;
+    font-size: clamp(13px, 1.3vw, 15px); line-height: 1.5; }
+  .field .ph { color: rgba(255,255,255,0.35); }
+  .field w { opacity: 0; transition: opacity .18s ease; }
+  .field w.on { opacity: 1; }
+  .caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: -0.18em; background: #0a84ff; animation: blink 1.1s steps(1) infinite; }
+  .done { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: -6px; font-size: 12px; color: rgba(255,255,255,0.55); opacity: 0; transition: opacity .4s ease; }
+  .done.on { opacity: 1; }
+  .done svg { width: 13px; height: 13px; color: #30d158; }
+  /* Speek's pill. While Apple Intelligence works, a glow runs round its edge. */
+  .spill { position: relative; height: 50px; padding: 0 18px; border-radius: 999px;
+    display: flex; align-items: center; gap: 14px; isolation: isolate;
+    background: rgba(40, 20, 100, 0.42); border: 1px solid rgba(255,255,255,0.35); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    transition: opacity .4s ease, transform .5s var(--spring); }
+  .spill.idle { opacity: 0; transform: translateY(10px) scale(.96); }
+  .spill::before, .spill::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; background: var(--ai); opacity: 0; transition: opacity .35s ease; }
+  .spill::before { padding: 2px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .spill::after { z-index: -1; filter: blur(16px); }
+  .spill.thinking::before { opacity: 1; }
+  .spill.thinking::after { opacity: .75; }
+  .dock { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .ai-note { transform: translateY(6px); display: flex; align-items: center; gap: 7px;
+    font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.92); white-space: nowrap; opacity: 0; transition: opacity .3s ease, transform .4s var(--spring); }
+  .ai-note.on { opacity: 1; transform: none; }
+  .ai-note svg { width: 15px; height: 15px; }
+  .spill .bars { display: flex; align-items: center; gap: 3px; height: 26px; }
+  .spill .bars i { width: 3px; height: calc(var(--h) * 1px); border-radius: 3px; background: var(--white); transition: height .3s ease; }
+  .spill.thinking .bars i { height: 3px; }
+  .spill .stop { width: 11px; height: 11px; border-radius: 3px; background: rgba(255,255,255,0.9); }
+  .apps { margin: 18px auto 0; display: flex; justify-content: center; gap: 8px; }
+  .apps button { height: 36px; padding: 0 16px; border-radius: 999px; border: 0; cursor: pointer; font: 500 14px var(--sans);
+    background: var(--panel); color: #3a3a3c; transition: background-color .25s, color .25s; }
+  .apps button[aria-pressed="true"] { background: var(--black); color: var(--white); }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes spin { to { --a: 360deg; } }
+  @keyframes voice { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(var(--s, .4)); } }
+  html.motion .spill::before, html.motion .spill::after { animation: spin 1.8s linear infinite; }
+  html.motion .spill.listening .bars i { animation: voice calc(.5s + var(--k) * .07s) ease-in-out calc(var(--k) * -.11s) infinite; }
 
   /* Sections */
   .section { max-width: 1160px; margin: 0 auto; padding: 150px 24px 0; text-align: center; }
@@ -131,7 +200,18 @@
     box-shadow: 0 1px 0 rgba(0,0,0,0.06), 0 2px 0 #dcdcdc, 0 6px 16px rgba(0,0,0,0.08);
   }
 
-  /* Why Speek exists, and the privacy cards: the same grey frame */
+  /* Speed: typing against talking */
+  .race { margin: 48px auto 0; max-width: 860px; background: var(--frame); border-radius: 40px; padding: 34px 36px; display: grid; gap: 22px; text-align: left; }
+  .lane { display: grid; grid-template-columns: 180px 1fr 92px; align-items: center; gap: 20px; font-size: 16px; font-weight: 500; }
+  .lane .who { color: var(--gray); }
+  .lane.fast .who { color: var(--black); }
+  .meter { height: 14px; border-radius: 999px; background: #dadade; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: var(--w); border-radius: inherit; background: #a1a1aa; transform-origin: 0 50%; }
+  .lane.fast .meter i { background: linear-gradient(90deg, #3424d6, #4d5ef5, #8aa0ff); }
+  .lane b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lane b small { font-size: 13px; font-weight: 500; color: var(--gray); }
+
+  /* Cards in the same grey frame: privacy and the comparison */
   .problem, .reasons { margin-top: 48px; display: grid; gap: 16px; text-align: left; }
   .problem { grid-template-columns: repeat(4, 1fr); }
   .reasons { grid-template-columns: repeat(3, 1fr); }
@@ -143,7 +223,6 @@
   .problem .speek { background: var(--black); color: var(--white); }
   .problem .speek .who { color: rgba(255,255,255,0.75); }
   .problem .speek p { color: rgba(255,255,255,0.72); }
-  .reasons .chip-icon { background: var(--white); }
 
   /* Feature carousel. Scrolling down moves it sideways while the section stays pinned. */
   .tour { position: relative; margin-top: 130px; }
@@ -170,7 +249,7 @@
   .slide h3 { margin: 14px 24px 0; max-width: none; text-align: left; font-size: clamp(22px, 2vw, 28px); line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; }
   .slide p { margin: 6px 24px 0; color: #6b7280; font-size: 16px; line-height: 1.5; max-width: 32em; }
 
-  /* Slide art, drawn in HTML: what you say, what Speek types */
+  /* Slide art, drawn in HTML */
   .art { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 6% 9%; }
   .bubble { width: 100%; max-width: 480px; border-radius: 26px; padding: 16px 22px 18px; font-size: clamp(14px, 1.3vw, 17px); line-height: 1.45; letter-spacing: -0.005em; }
   .bubble b { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; letter-spacing: 0; opacity: .66; }
@@ -189,7 +268,7 @@
   .levels { padding: 8px; gap: 2px; }
   .lv { display: grid; grid-template-columns: 78px 1fr; gap: 12px; align-items: baseline; padding: 11px 12px; border-radius: 16px; font-size: clamp(13px, 1.2vw, 15px); line-height: 1.4; }
   .lv b { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.55); }
-  .lv.said span { color: rgba(255,255,255,0.6); }
+  .lv.raw span { color: rgba(255,255,255,0.6); }
   .lv.on { background: var(--white); color: #1d1d1f; }
   .lv.on b { color: var(--blue); }
   .fn { flex-direction: column; gap: 2px; min-width: 96px; height: 96px; border-radius: 26px; font-size: 26px; font-weight: 500; }
@@ -197,9 +276,9 @@
   .pill { display: inline-flex; align-items: center; gap: 18px; height: 62px; padding: 0 22px; margin-top: 18px; border-radius: 999px;
     background: rgba(30, 20, 80, 0.35); border: 1px solid rgba(255,255,255,0.32); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     box-shadow: 0 12px 34px rgba(20, 15, 90, 0.25); }
-  .bars { display: flex; align-items: center; gap: 4px; height: 34px; }
-  .bars i { width: 4px; height: calc(var(--h) * 1px); border-radius: 4px; background: var(--white); }
-  .bars i:nth-child(-n+3) { opacity: .45; }
+  .pill .bars { display: flex; align-items: center; gap: 4px; height: 34px; }
+  .pill .bars i { width: 4px; height: calc(var(--h) * 1px); border-radius: 4px; background: var(--white); }
+  .pill .bars i:nth-child(-n+3) { opacity: .45; }
   .pill .stop { width: 13px; height: 13px; border-radius: 3px; background: rgba(255,255,255,0.9); }
 
   .tour-controls { max-width: 1160px; width: 100%; margin: 26px auto 0; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; }
@@ -259,7 +338,7 @@
 
   /* Motion. Everything here is off for people who ask for reduced motion. */
   @keyframes rise { from { opacity: 0; transform: translateY(22px); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
-  @keyframes launch { from { opacity: 0; transform: scale(1.1); filter: blur(18px); } to { opacity: 1; transform: none; filter: blur(0); } }
+  @keyframes launch { from { opacity: 0; transform: scale(1.06); filter: blur(18px); } to { opacity: 1; transform: none; filter: blur(0); } }
   @keyframes drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
   @keyframes keypress {
     0%, 100% { transform: none; box-shadow: 0 1px 0 rgba(0,0,0,0.06), 0 2px 0 #dcdcdc, 0 6px 16px rgba(0,0,0,0.08); }
@@ -267,7 +346,6 @@
   }
   @keyframes strike { from { text-decoration-color: transparent; opacity: 1; } to { text-decoration-color: rgba(255,255,255,0.85); opacity: .5; } }
   @keyframes type-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
-  @keyframes voice { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(var(--s, .45)); } }
   html.motion .nav-in { animation: drop .8s var(--ease) both; }
   html.motion .badge { animation: rise .9s var(--ease) .02s both; }
   html.motion .hero .l1 { animation: rise 1s var(--ease) .12s both; }
@@ -276,20 +354,23 @@
   html.motion .hero .actions { animation: rise 1s var(--ease) .46s both; }
   html.motion .hero .terminal { animation: rise 1s var(--ease) .54s both; }
   html.motion .hero .note { animation: rise 1s var(--ease) .6s both; }
-  html.motion .shot img { animation: launch 1.4s var(--spring) .5s both; }
+  html.motion .stage { animation: launch 1.4s var(--spring) .5s both; }
+  html.motion .apps { animation: rise 1s var(--ease) .8s both; }
   html.motion .reveal {
     opacity: 0; transform: translateY(30px) scale(.985);
     transition: opacity .9s var(--ease), transform 1s var(--spring);
     transition-delay: calc(var(--i, 0) * 70ms);
   }
   html.motion .reveal.in { opacity: 1; transform: none; }
+  html.motion .race .meter i { transform: scaleX(0); transition: transform 1.6s var(--spring) .35s; }
+  html.motion .race.in .meter i { transform: none; }
   /* Slide art plays once, when its slide comes up: fillers get struck out, then the clean text lands. */
   html.motion .slide .bubble s { animation: strike .4s ease calc(.25s + var(--k, 0) * .2s) both paused; }
   html.motion .slide .bubble.typed, html.motion .slide .msg.out { animation: type-in .7s var(--spring) calc(.5s + var(--d, 0s)) both paused; }
   html.motion .slide .fn { animation: keypress .34s ease-in-out .4s both paused; }
-  html.motion .slide .bars i { transform-origin: 50% 50%; animation: voice calc(.7s + var(--k, 0) * .09s) ease-in-out calc(var(--k, 0) * -.13s) infinite paused; }
+  html.motion .slide .pill .bars i { animation: voice calc(.7s + var(--k, 0) * .09s) ease-in-out calc(var(--k, 0) * -.13s) infinite paused; }
   html.motion .slide.seen .bubble s, html.motion .slide.seen .bubble.typed, html.motion .slide.seen .msg.out,
-  html.motion .slide.seen .fn, html.motion .slide.seen .bars i { animation-play-state: running; }
+  html.motion .slide.seen .fn, html.motion .slide.seen .pill .bars i { animation-play-state: running; }
   .copy { transition: background-color .2s, color .2s, transform .15s; }
   .copy:active { transform: scale(.96); }
   .copy.done { background: #1fc16b; color: var(--white); }
@@ -300,6 +381,7 @@
     .reasons { grid-template-columns: 1fr; }
     .foot > div:first-child { grid-column: 1 / -1; }
     .section { padding-top: 110px; }
+    .win { width: 76%; }
   }
   @media (max-width: 760px), (prefers-reduced-motion: reduce) {
     .tour { height: auto !important; }
@@ -321,6 +403,12 @@
     .hero { padding-top: 120px; }
     .terminal code { font-size: 12px; }
     .nav nav { gap: 16px; }
+    .stage { aspect-ratio: auto; border-radius: 26px; padding: 22px 14px 18px; gap: 18px; }
+    .said { width: 100%; }
+    .win { width: 100%; }
+    .race { padding: 26px 22px; border-radius: 32px; }
+    .lane { grid-template-columns: 1fr auto; gap: 8px 12px; }
+    .lane .meter { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
 </head>
@@ -342,8 +430,8 @@
 <main>
   <section class="hero" aria-labelledby="hero-title">
     <a class="badge" href="https://github.com/aveekpatra/speek"><span class="tag"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GPL-3.0</span>Free and open source<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-    <h1 id="hero-title"><span class="l1">Just talk.</span><span class="l2">Your Mac cleans it up.</span></h1>
-    <p class="sub">Speek types what you say into any app, tidied up by the Apple Intelligence already on your Mac.<br>Private, fast, and free.</p>
+    <h1 id="hero-title"><span class="l1">Write at the speed</span><span class="l2">you talk.</span></h1>
+    <p class="sub">Hold Fn and say it however it comes out. Speek types clean, ready-to-send text in any app, with Apple Intelligence on your Mac.</p>
     <div class="actions" id="download">
       <a class="button dark" href="https://github.com/aveekpatra/speek/releases/latest/download/Speek-macos-arm64.zip">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
@@ -358,60 +446,56 @@
       <code id="cmd">curl -fsSL https://raw.githubusercontent.com/aveekpatra/speek/main/install.sh | sh</code>
       <button class="copy" type="button" data-copy="cmd">Copy</button>
     </div>
-    <p class="note">Or paste this into Terminal. macOS Tahoe or later, Apple silicon.</p>
-    <div class="shot">
-      <img src="images/history.jpg" width="1800" height="1090" alt="Speek's History page: dictations cleaned up and typed into Messages, Slack, Mail, Claude and Notes.">
+    <p class="note">Or paste this into Terminal. Free, for macOS Tahoe or later on Apple silicon.</p>
+
+    <div class="demo">
+      <div class="stage" role="img" aria-label="A demo: you say a rambling sentence with ums and a correction, and Speek types the clean version into a message.">
+        <div class="said" aria-hidden="true"><span class="label">You say</span><span class="words"></span></div>
+        <div class="win" aria-hidden="true">
+          <div class="win-bar"><i></i><i></i><i></i><span class="title"></span></div>
+          <div class="win-body">
+            <div class="incoming"><span class="av"></span><div><b class="who"></b><span class="msg-text"></span></div></div>
+            <div class="field"><span class="ph"></span><span class="out"></span><span class="caret"></span></div>
+            <div class="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="done-text"></span></div>
+          </div>
+        </div>
+        <div class="dock" aria-hidden="true"><div class="ai-note"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 5.1 5.1 1.9-5.1 1.9L12 16.5l-1.9-5.1L5 9.5l5.1-1.9z"/><path d="M18.5 14.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/></svg>Cleaning up with Apple Intelligence</div>
+        <div class="spill idle"><span class="bars"><i style="--h:6;--k:0"></i><i style="--h:10;--k:1"></i><i style="--h:16;--k:2;--s:.5"></i><i style="--h:22;--k:3;--s:.35"></i><i style="--h:14;--k:4"></i><i style="--h:24;--k:5;--s:.3"></i><i style="--h:18;--k:6;--s:.45"></i><i style="--h:26;--k:7;--s:.3"></i><i style="--h:12;--k:8"></i><i style="--h:20;--k:9;--s:.4"></i><i style="--h:9;--k:10"></i><i style="--h:15;--k:11;--s:.5"></i><i style="--h:7;--k:12"></i></span><span class="stop"></span></div></div>
+      </div>
+      <div class="apps" role="group" aria-label="Demo app"></div>
     </div>
   </section>
 
-  <section class="section" id="why" aria-labelledby="why-title">
-    <h2 id="why-title">Why Speek exists</h2>
-    <p class="lead">Talking is faster than typing. Every app that does it for you gets something wrong.</p>
-    <div class="problem">
-      <div>
-        <span class="who">Apple Dictation</span>
-        <h4>Types every um</h4>
-        <p>Private and built in, but it writes down exactly what you said, false starts and all.</p>
-      </div>
-      <div>
-        <span class="who">Free alternatives</span>
-        <h4>Free, but half-baked</h4>
-        <p>Raw transcripts, fiddly setup, and a model picker you need a manual for.</p>
-      </div>
-      <div>
-        <span class="who">Paid alternatives</span>
-        <h4>Good, but rented</h4>
-        <p>A monthly fee to send your voice to their servers, for cleanup your Mac can do itself.</p>
-      </div>
-      <div class="speek">
-        <span class="who"><img src="images/icon.png" alt="" width="22" height="22">Speek</span>
-        <h4>Good, private, and free</h4>
-        <p>Apple Intelligence cleans up on your Mac. No account, no cloud, no subscription.</p>
-      </div>
+  <section class="section" id="speed" aria-labelledby="speed-title">
+    <h2 id="speed-title">Three times faster than typing</h2>
+    <p class="lead">Most people type about 40 words a minute and talk about 150. Let go of Fn, and your text is there in about two seconds.</p>
+    <div class="race" aria-label="Words per minute: typing about 40, talking with Speek about 150.">
+      <div class="lane"><span class="who">Typing</span><span class="meter"><i style="--w:27%"></i></span><b>40 <small>wpm</small></b></div>
+      <div class="lane fast"><span class="who">Talking with Speek</span><span class="meter"><i style="--w:100%"></i></span><b>150 <small>wpm</small></b></div>
     </div>
   </section>
 
   <section class="tour" id="features" aria-labelledby="tour-title">
     <div class="tour-pin">
       <div class="tour-head">
-        <h2 id="tour-title">Talk the way you talk</h2>
+        <h2 id="tour-title">Say it however it comes out</h2>
       </div>
       <div class="tour-viewport">
         <div class="tour-track">
-      <article class="slide">
-        <div class="slide-media"><img src="images/dictating.jpg" width="1320" height="794" loading="lazy" alt="The Speek pill at the bottom of the screen while dictating a reply in TextEdit."></div>
-        <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span>Dictation</span></div>
-        <h3>Talk into any app</h3>
-        <p>Mail, Slack, your browser, your terminal. Let go and the text lands at your cursor, usually within two seconds.</p>
-      </article>
       <article class="slide">
         <div class="slide-media"><div class="art" aria-hidden="true">
           <div class="bubble heard"><b>You say</b><s style="--k:0">Um,</s> so I think we should<s style="--k:1">, uh, we should</s> meet on <s style="--k:2">Tuesday, no wait,</s> Wednesday at 3 pm to go over the launch plan.</div>
           <div class="bubble typed" style="--d:.45s"><b>Speek types</b>So I think we should meet on Wednesday at 3 p.m. to go over the launch plan.</div>
         </div></div>
         <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span>Cleanup</span></div>
-        <h3>Say it messy. It comes out clean.</h3>
-        <p>Ums and stutters go. Change your mind mid-sentence and only the correction stays.</p>
+        <h3>Ramble. Pause. Change your mind.</h3>
+        <p>Ums, repeats and false starts disappear. When you correct yourself mid-sentence, only the correction stays.</p>
+      </article>
+      <article class="slide">
+        <div class="slide-media"><img src="images/dictating.jpg" width="1320" height="794" loading="lazy" alt="The Speek pill at the bottom of the screen while dictating a reply in TextEdit."></div>
+        <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 13.5h8M8 16.5h5"/></svg></span><span>Every app</span></div>
+        <h3>Works wherever you type</h3>
+        <p>Mail, Slack, Notes, Claude, your browser, your terminal. If there's a cursor, Speek types there.</p>
       </article>
       <article class="slide">
         <div class="slide-media"><div class="art" aria-hidden="true">
@@ -421,27 +505,27 @@
           </div>
         </div></div>
         <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/></svg></span><span>Context</span></div>
-        <h3>It reads what you're replying to</h3>
-        <p>Siobhan was already on screen, so Speek spells her name right. Grammar follows what you already typed.</p>
+        <h3>Gets the names right</h3>
+        <p>Speek reads what's on screen, so Siobhan comes out as Siobhan, and your words fit what you already typed.</p>
+      </article>
+      <article class="slide">
+        <div class="slide-media"><img src="images/models.jpg" width="1800" height="1090" loading="lazy" alt="Speek's Models page: Parakeet v3, Parakeet v2 or Apple Speech for listening, and cleanup set to Polished."></div>
+        <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/></svg></span><span>Apple Intelligence</span></div>
+        <h3>The AI is already on your Mac</h3>
+        <p>Apple Intelligence, built into macOS, does the cleanup. No account, no API key, no server, nothing extra to download.</p>
       </article>
       <article class="slide">
         <div class="slide-media"><div class="art" aria-hidden="true">
           <div class="window levels">
-            <div class="lv said"><b>You say</b><span>Um, so we should, uh, we should meet Tuesday, no wait, Wednesday</span></div>
+            <div class="lv raw"><b>You say</b><span>Um, so we should, uh, we should meet Tuesday, no wait, Wednesday</span></div>
             <div class="lv"><b>Clean</b><span>So we should meet Tuesday, no wait, Wednesday.</span></div>
             <div class="lv"><b>Refined</b><span>So we should meet Wednesday.</span></div>
             <div class="lv on"><b>Polished</b><span>So we should meet on Wednesday.</span></div>
           </div>
         </div></div>
         <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span>Cleanup levels</span></div>
-        <h3>As much cleanup as you want</h3>
+        <h3>You choose how much it edits</h3>
         <p>Clean is instant. Refined drops false starts. Polished, the default, also fixes grammar.</p>
-      </article>
-      <article class="slide">
-        <div class="slide-media"><img src="images/models.jpg" width="1800" height="1090" loading="lazy" alt="Speek's Models page: Parakeet v3, Parakeet v2 or Apple Speech for listening, and cleanup set to Polished."></div>
-        <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/></svg></span><span>On device</span></div>
-        <h3>Apple Intelligence, on your Mac</h3>
-        <p>Parakeet or Apple Speech hears you. The model built into macOS cleans up. Nothing goes to a server.</p>
       </article>
       <article class="slide">
         <div class="slide-media"><div class="art" aria-hidden="true">
@@ -449,8 +533,8 @@
           <div class="bubble typed" style="--d:.2s"><b>Next time, Speek types</b>The <mark>Lexyos</mark> beta goes out on Friday.</div>
         </div></div>
         <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.5 5 8.3 4.5 4 4.5v13c4.3 0 6.5.5 8 2 1.5-1.5 3.7-2 8-2v-13c-4.3 0-6.5.5-8 2z"/><path d="M12 6.5v13"/></svg></span><span>Vocabulary</span></div>
-        <h3>Fix a word once</h3>
-        <p>Correct a misheard word right after you dictate and Speek spells it right from then on.</p>
+        <h3>Learns your words</h3>
+        <p>Fix a misheard word right after you dictate, and Speek spells it right from then on.</p>
       </article>
       <article class="slide">
         <div class="slide-media"><div class="art" aria-hidden="true">
@@ -458,8 +542,8 @@
           <div class="pill"><span class="bars"><i style="--h:10;--k:0"></i><i style="--h:16;--k:1"></i><i style="--h:12;--k:2"></i><i style="--h:26;--k:3;--s:.5"></i><i style="--h:32;--k:4;--s:.4"></i><i style="--h:22;--k:5"></i><i style="--h:30;--k:6;--s:.35"></i><i style="--h:18;--k:7"></i><i style="--h:28;--k:8;--s:.4"></i><i style="--h:14;--k:9"></i><i style="--h:24;--k:10"></i><i style="--h:12;--k:11"></i></span><span class="stop"></span></div>
         </div></div>
         <div class="slide-meta"><span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14.5h8"/></svg></span><span>Shortcuts</span></div>
-        <h3>Hold Fn, or tap it twice</h3>
-        <p>Hold to talk, double-tap for hands-free, Esc to cancel. A mouse button works too.</p>
+        <h3>Hold Fn and talk</h3>
+        <p>Let go and it types. Double-tap for hands-free, Esc to cancel, or use a mouse button.</p>
       </article>
         </div>
       </div>
@@ -472,36 +556,63 @@
   </section>
 
   <section class="section" id="privacy" aria-labelledby="privacy-title">
-    <h2 id="privacy-title">Your voice stays on your Mac</h2>
-    <p class="lead">Speek goes online for two things: downloading the speech model once, and checking GitHub for updates.</p>
+    <h2 id="privacy-title">Your voice never leaves your Mac</h2>
+    <p class="lead">Cloud dictation apps upload your voice and promise to take care of it. Speek has nowhere to upload it. The speech model and Apple Intelligence both run on your Mac.</p>
     <div class="reasons">
       <div>
-        <span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span>
-        <h4>Recorded only while you hold Fn</h4>
-        <p>Speek turns your voice into text on your Mac, then deletes the recording.</p>
+        <span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a5 5 0 0 1 6.4 0"/><path d="M12 19.5h.01"/><path d="M3 3l18 18"/></svg></span>
+        <h4>Works with Wi-Fi off</h4>
+        <p>After the one-time speech model download, everything runs offline. On a plane, too.</p>
       </div>
       <div>
         <span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/></svg></span>
         <h4>Apple's model, nobody else's</h4>
-        <p>Cleanup runs on the language model built into macOS. Speek never downloads another one or calls an AI service.</p>
+        <p>Cleanup runs on the language model built into macOS. Your words never go to an AI service.</p>
       </div>
       <div>
         <span class="chip-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5"/><path d="M4 4l16 16"/></svg></span>
         <h4>No account, no analytics</h4>
-        <p>There is no Speek server. Your history and vocabulary stay in a folder on your Mac.</p>
+        <p>There is no Speek server. The recording is deleted right after it's typed, and your history stays on your Mac.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="why" aria-labelledby="why-title">
+    <h2 id="why-title">The others make you choose</h2>
+    <p class="lead">Rough and free, or polished and paid. Speek is polished and free, because the AI it needs came with your Mac.</p>
+    <div class="problem">
+      <div>
+        <span class="who">Apple Dictation</span>
+        <h4>Types every um</h4>
+        <p>Private and built in, but it writes down exactly what you said, false starts and all.</p>
+      </div>
+      <div>
+        <span class="who">Free apps</span>
+        <h4>Free, but half-baked</h4>
+        <p>Raw transcripts, fiddly setup, and model settings you need a manual for.</p>
+      </div>
+      <div>
+        <span class="who">Paid apps</span>
+        <h4>Polished, but rented</h4>
+        <p>A monthly subscription, and your voice goes to their servers for cleanup your Mac can do itself.</p>
+      </div>
+      <div class="speek">
+        <span class="who"><img src="images/icon.png" alt="" width="22" height="22">Speek</span>
+        <h4>Polished, private, and free</h4>
+        <p>Apple Intelligence on your Mac does the cleanup. Nothing to pay for, nothing uploaded.</p>
       </div>
     </div>
   </section>
 
   <section class="section" aria-labelledby="price-title">
     <h2 id="price-title">It's free</h2>
-    <p class="lead">Paid dictation apps charge every month to clean up your words on their servers. Your Mac already has a model that does it. So Speek is free: no trial, no Pro tier, no account, and the code is GPL-3.0.</p>
+    <p class="lead">The model that does the work is already on your Mac, so there's nothing to charge for. No trial, no word limit, no Pro tier, no account. The code is GPL-3.0.</p>
     <div class="price">
       <div class="amount">$0</div>
       <div class="label">That's the whole price.</div>
       <ul>
-        <li>Every feature</li>
-        <li>Every update</li>
+        <li>Unlimited dictation</li>
+        <li>Every feature and every update</li>
         <li>The source code, on GitHub</li>
       </ul>
       <a class="button dark" href="https://github.com/aveekpatra/speek/releases/latest/download/Speek-macos-arm64.zip">Download for macOS</a>
@@ -512,6 +623,14 @@
   <section class="section" id="faq" aria-labelledby="faq-title">
     <h2 id="faq-title">Questions</h2>
     <div class="faq">
+      <details>
+        <summary>How is this different from the dictation built into macOS?</summary>
+        <p>Built-in dictation types what you said, word for word. Say "let's meet at 5, no wait, 6" and you get all of it. Speek gives you "Let's meet at 6." It also fixes grammar, spells names it finds on screen, and learns the words you correct.</p>
+      </details>
+      <details>
+        <summary>Does it work in every app?</summary>
+        <p>Yes. Speek types wherever your cursor is: native Mac apps, browsers, apps like Slack and Notion, and the terminal. There's nothing to set up per app.</p>
+      </details>
       <details>
         <summary>Does anything I say leave my Mac?</summary>
         <p>No. Speek records only while you hold the shortcut, turns it into text on your Mac and deletes the recording. Cleanup runs on the Apple Intelligence model built into macOS. Speek goes online only to download the speech model once, from Hugging Face, and to check GitHub for updates.</p>
@@ -533,12 +652,8 @@
         <p>The microphone to hear you. Accessibility to type into the app you're in and to read the text around your cursor. Screen Recording is optional: with it, Speek reads one screenshot of the window on your Mac, for apps that hide their text, then throws it away.</p>
       </details>
       <details>
-        <summary>How do updates work?</summary>
-        <p>Speek checks GitHub when it opens and every six hours. Click Update and it restarts as the new version. Every release is signed, and if a new version fails to start, Speek puts the old one back. From Terminal, <code>speek update</code> does the same.</p>
-      </details>
-      <details>
-        <summary>How do I uninstall it?</summary>
-        <p>Quit Speek and move it from Applications to the Trash. To remove your history, vocabulary and settings too, run <code>rm -rf ~/Library/Application\ Support/com.aveekpatra.speek</code> and <code>defaults delete com.aveekpatra.speek</code> in Terminal.</p>
+        <summary>How do updates and uninstalling work?</summary>
+        <p>Speek checks GitHub when it opens and every six hours; click Update and it restarts as the new version. To uninstall, quit Speek and move it to the Trash. To remove your history and settings too, run <code>rm -rf ~/Library/Application\ Support/com.aveekpatra.speek</code> and <code>defaults delete com.aveekpatra.speek</code>.</p>
       </details>
     </div>
   </section>
@@ -547,7 +662,7 @@
 <footer>
   <div class="foot-in">
     <div class="closing">
-      <h2>Just talk.<span>It's free.</span></h2>
+      <h2>Try talking instead.<span>It's free.</span></h2>
       <a class="button light" href="https://github.com/aveekpatra/speek/releases/latest/download/Speek-macos-arm64.zip">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
         Download for macOS
@@ -556,7 +671,7 @@
     <div class="foot">
       <div>
         <a class="brand" href="./"><img src="images/icon.png" alt="">Speek</a>
-        <p class="small">On-device dictation for macOS Tahoe and later. Free and open source, built on VoiceInk and FluidAudio.</p>
+        <p class="small">Dictation for macOS that cleans up what you say with Apple Intelligence, on your Mac. Free and open source, built on VoiceInk and FluidAudio.</p>
       </div>
       <div>
         <h5>Speek</h5>
@@ -605,13 +720,110 @@
   });
 
   var nav = document.querySelector(".nav");
-  var shot = document.querySelector(".shot");
+  var shot = document.querySelector(".demo");
   var hero = document.querySelector(".hero");
   var motion = document.documentElement.classList.contains("motion");
 
+  // Hero demo. Each example is a real before and after from Speek's test suite.
+  // Parts marked 1 are fillers or false starts that Speek drops; 2 is a word the recognizer misheard.
+  var examples = [
+    { app: "Slack", title: "#launch", av: "D", who: "Dario", msg: "When can we go over the launch plan?",
+      said: [["Um,", 1], ["so I think we should", 0], ["uh, we should", 1], ["meet on", 0], ["Tuesday, no wait,", 1], ["Wednesday at 3 pm to go over the launch plan.", 0]],
+      typed: "So I think we should meet on Wednesday at 3 p.m. to go over the launch plan.", secs: "1.4" },
+    { app: "Messages", title: "Priya", av: "P", who: "Priya", msg: "Is the annual plan too cheap?",
+      said: [["Yeah I looked at it", 0], ["um", 1], ["I think you're right the annual plan should be more like $200 a year not $150", 0]],
+      typed: "Yeah, I looked at it. I think you're right. The annual plan should be more like $200 a year, not $150.", secs: "1.6" },
+    { app: "Mail", title: "Re: Launch date", av: "M", who: "Marcus", msg: "Are we still shipping on the 14th?",
+      said: [["We should move the launch to next month because the design", 0], ["ice", 2], ["ready", 0]],
+      typed: "We should move the launch to next month because the design isn't ready.", secs: "1.2" }
+  ];
+  var stage = document.querySelector(".stage");
+  var said = stage.querySelector(".said");
+  var saidWords = said.querySelector(".words");
+  var win = stage.querySelector(".win");
+  var field = stage.querySelector(".field");
+  var out = field.querySelector(".out");
+  var ph = field.querySelector(".ph");
+  var done = stage.querySelector(".done");
+  var pill = stage.querySelector(".spill");
+  var aiNote = stage.querySelector(".ai-note");
+  var appsBox = document.querySelector(".apps");
+  var timers = [], shown = 0, playing = false;
+  examples.forEach(function (ex, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = ex.app;
+    b.addEventListener("click", function () { play(i); });
+    appsBox.appendChild(b);
+  });
+  function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function stop() { timers.forEach(clearTimeout); timers = []; }
+  function words(text, cls) {
+    var parts = text.split(" ");
+    return parts.map(function (w, i) { var el = document.createElement("w"); el.textContent = i < parts.length - 1 ? w + " " : w; if (cls) el.className = cls; return el; });
+  }
+  function setPill(state) { pill.className = "spill " + state; aiNote.classList.toggle("on", state === "thinking"); }
+  function load(i) {
+    var ex = examples[i];
+    shown = i;
+    Array.prototype.forEach.call(appsBox.children, function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+    stage.querySelector(".title").textContent = ex.title;
+    stage.querySelector(".av").textContent = ex.av;
+    stage.querySelector(".who").textContent = ex.who;
+    stage.querySelector(".msg-text").textContent = ex.msg;
+    ph.textContent = "Reply to " + ex.who;
+    done.querySelector(".done-text").textContent = "Cleaned up on your Mac in " + ex.secs + " s";
+    saidWords.textContent = ""; out.textContent = "";
+    ex.said.forEach(function (part, i) {
+      if (i) saidWords.appendChild(document.createTextNode(" "));
+      words(part[0], part[1] ? "f" : "").forEach(function (w) { saidWords.appendChild(w); });
+    });
+    out.style.display = "none"; ph.style.display = "";
+    done.classList.remove("on"); said.classList.remove("gone");
+  }
+  // The finished state, shown as is with reduced motion.
+  function finish() {
+    saidWords.querySelectorAll("w").forEach(function (w) { w.classList.add("on"); if (w.classList.contains("f")) w.classList.add("x"); });
+    out.textContent = examples[shown].typed; out.style.display = ""; ph.style.display = "none";
+    done.classList.add("on"); setPill("idle");
+  }
+  function play(i) {
+    stop(); load(i);
+    if (!motion) { finish(); return; }
+    playing = true;
+    var ws = saidWords.querySelectorAll("w"), t = 500;
+    later(250, function () { setPill("listening"); });
+    ws.forEach(function (w) { later(t, function () { w.classList.add("on"); }); t += 150; });
+    t += 450;
+    later(t, function () { setPill("thinking"); });
+    var k = 0;
+    ws.forEach(function (w) { if (w.classList.contains("f")) { later(t + 200 + k * 110, function () { w.classList.add("x"); }); k++; } });
+    t += Math.max(1300, 200 + k * 110 + 500);
+    later(t, function () {
+      setPill("idle"); said.classList.add("gone");
+      ph.style.display = "none"; out.style.display = "";
+      var typed = words(examples[i].typed);
+      typed.forEach(function (w) { out.appendChild(w); });
+      typed.forEach(function (w, j) { later(j * 28, function () { w.classList.add("on"); }); });
+      later(typed.length * 28 + 250, function () { done.classList.add("on"); });
+    });
+    t += 4200;
+    later(t, function () { win.classList.add("swap"); });
+    later(t + 380, function () { win.classList.remove("swap"); play((i + 1) % examples.length); });
+  }
+  // Only play while the demo is on screen.
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && !playing) play(shown);
+        if (!e.isIntersecting && playing) { stop(); playing = false; }
+      });
+    }, { threshold: 0.25 }).observe(stage);
+  }
+  load(0); if (!motion) finish();
+
   // Sections rise in as they scroll into view, a beat apart within each group.
   if (motion && "IntersectionObserver" in window) {
-    var groups = [".section > h2", ".section > .lead", ".problem > div", ".reasons > div", ".tour-head h2", ".price", ".faq > details"];
+    var groups = [".section > h2", ".section > .lead", ".race", ".problem > div", ".reasons > div", ".tour-head h2", ".price", ".faq > details"];
     var seen = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); } });
     }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
@@ -693,7 +905,7 @@
   measure(); setActive(0);
 
   // The nav splits to the screen edges once the page moves, and turns dark past the sky.
-  // The hero shot opens like a laptop lid as it scrolls up.
+  // The demo opens like a laptop lid as it scrolls up.
   var ticking = false;
   function update() {
     ticking = false;
